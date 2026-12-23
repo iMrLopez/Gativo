@@ -5,7 +5,7 @@
   "main": "rfid-server.js",
   "author": "",
   "private": true,
-  "license": "UNLICENSED",
+  "license": "MIT",
   "scripts": {
     "start": "node rfid-server.js"
   },

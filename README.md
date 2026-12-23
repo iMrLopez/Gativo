@@ -160,7 +160,7 @@ Configure your RFID reader based on the protocol it supports:
 #### Option 1: HTTP Protocol Readers
 For readers that support HTTP GET requests (recommended for new setups):
 
-![HTTP Advanced Configuration](docs/AdvancedSet-HTTP.png)
+![HTTP Advanced Configuration](docs/AdvancedSet-HTTP.jpeg)
 
 **HTTP Protocol sends:**
 ```
@@ -170,7 +170,7 @@ GET readsn=READER123&id=TAG456789 HTTP/1.1
 #### Option 2: HEX Protocol Readers  
 For readers that send binary STX/ETX data (legacy/serial readers):
 
-![HEX Advanced Configuration](docs/AdvancedSet-HEX.png)
+![HEX Advanced Configuration](docs/AdvancedSet-HEX.jpeg)
 
 **HEX Protocol sends:**
 ```
