@@ -26,6 +26,25 @@ class Config {
     };
   }
 
+  /**
+   * Who is allowed to send tag reads.
+   * ALLOWED_READER_IPS: comma-separated IPs of your reader(s). Connections from
+   *   any other address are closed before a single byte is read.
+   * ALLOWED_READER_SERIALS: comma-separated reader serial numbers (HTTP protocol
+   *   only, sent by the reader as `readsn`). Reads from other serials are ignored.
+   */
+  get security() {
+    const list = (value) => (value || '')
+      .split(',')
+      .map(item => item.trim())
+      .filter(item => item.length > 0);
+
+    return {
+      allowedReaderIps: list(process.env.ALLOWED_READER_IPS),
+      allowedReaderSerials: list(process.env.ALLOWED_READER_SERIALS)
+    };
+  }
+
   get readerProtocol() {
     const protocol = (process.env.READER_PROTOCOL || 'HEX').toUpperCase();
     if (!['HTTP', 'HEX'].includes(protocol)) {
@@ -99,6 +118,10 @@ class Config {
     
     if (!this.endpoints.trigger) {
       warnings.push('TRIGGER_ENDPOINT not configured - trigger feature disabled');
+    }
+
+    if (this.security.allowedReaderIps.length === 0) {
+      warnings.push('ALLOWED_READER_IPS not configured - ANY device on your network can send a tag and open the gate');
     }
 
     if (warnings.length > 0) {

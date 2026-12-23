@@ -4,6 +4,12 @@ A lightweight, modular Node.js server for processing RFID tag data via TCP conne
 
 <img width="1432" height="1432" alt="image" src="https://github.com/user-attachments/assets/5defa537-86ef-435b-ad15-95a1a0ef1122" />
 
+## 🎥 Video
+
+[![Adiós controles: RFID + Node.js](docs/video-thumbnail.png)](https://youtu.be/CoOZNMuH7Eg)
+
+Mira en video cómo funciona Gativo y cómo lo instalé en el portón (en español).
+
 
 ## 🚀 Features
 
@@ -68,6 +74,10 @@ TRIGGER_ENDPOINT="https://api.example.com/tag-detected"
 READER_PROTOCOL="HTTP"                   # HTTP or HEX - choose based on your reader
 # HTTP: For readers that send GET requests with readsn and id parameters
 # HEX:  For readers that send binary data with STX/ETX protocol markers
+
+# Security: only accept tag reads from your reader (see "Security" below)
+ALLOWED_READER_IPS="192.168.1.250"       # comma-separated reader IPs
+ALLOWED_READER_SERIALS=""                # optional, HTTP only: reader serials (readsn)
 
 # Default approved tags (merged with endpoint + used as fallback)
 DEFAULT_APPROVED_TAGS=["1234567890", "0987654321"]
@@ -350,6 +360,30 @@ TRIGGER_ENDPOINT="https://your-api.com/tag-detected"
 # Optional
 DEBOUNCE_MINUTES=5  # Default: 5 minutes
 ```
+
+### Security: lock the server to your reader
+
+Gativo listens on port 6969 and the reader sends tag reads without any password. Out of the box, that means **any device on your network** (a guest's phone, a compromised laptop) could send a fake read of an approved tag and open the gate.
+
+Set these in `.env` to close that gap:
+
+```env
+# Only accept connections from your reader's IP (comma-separated for several readers)
+ALLOWED_READER_IPS="192.168.1.250"
+
+# Optional, HTTP protocol only: only accept reads that carry your reader's serial (readsn)
+ALLOWED_READER_SERIALS="YOUR_READER_SN"
+```
+
+- Connections from any other IP are closed before any data is read.
+- Give the reader a fixed IP (static or a DHCP reservation) so the allow list keeps matching.
+- The server prints a warning at startup while `ALLOWED_READER_IPS` is empty.
+
+An IP allow list stops casual replays, but someone already on your network can still pretend to be the reader's IP. For stronger protection:
+
+- Put the reader and the Gativo server on their own network or VLAN, or connect them directly, so guests can't reach port 6969.
+- Turn on authentication on your relay (for example a Shelly's password) so nobody can open the gate by calling the relay directly.
+- Keep `.env` out of git: it holds your trigger URL and any relay tokens.
 
 ### Process Management
 

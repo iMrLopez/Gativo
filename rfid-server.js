@@ -26,6 +26,16 @@ class RfidServer {
     console.log(`📡 Reader protocol: ${config.readerProtocol}`);
     console.log(`⏱️  Tag debounce: ${config.debounce.tag.minutes} minutes`);
     console.log(`⏱️  Trigger lock: ${config.debounce.trigger.minutes} minutes`);
+
+    const { allowedReaderIps, allowedReaderSerials } = config.security;
+    if (allowedReaderIps.length > 0) {
+      console.log(`🛡️  Accepting tag reads only from: ${allowedReaderIps.join(', ')}`);
+    } else {
+      console.warn('⚠️  ALLOWED_READER_IPS is empty: any device on your network can send a tag read. Set it to your reader\'s IP.');
+    }
+    if (allowedReaderSerials.length > 0) {
+      console.log(`🛡️  Accepting reader serials: ${allowedReaderSerials.join(', ')}`);
+    }
     
     // Load initial approved tags
     await this.loadApprovedTags();
@@ -99,6 +109,14 @@ class RfidServer {
   async processTag(tagInfo, clientAddress) {
     const { tag, readerSn } = tagInfo;
     console.log('🏷️ ', tag, readerSn ? `(Reader: ${readerSn})` : '');
+
+    // Only accept reads from known readers (HTTP protocol sends the serial)
+    const { allowedReaderSerials } = config.security;
+    if (config.readerProtocol === 'HTTP' && allowedReaderSerials.length > 0 && !allowedReaderSerials.includes(readerSn)) {
+      console.log(`🚫 Reader serial not allowed: ${readerSn} from ${clientAddress}`);
+      console.log('--break--');
+      return;
+    }
     
     // Check if tag is approved
     if (!tagDatabase.isApproved(tag)) {
@@ -141,8 +159,17 @@ class RfidServer {
    * Handle new TCP connection
    */
   handleConnection(socket) {
-    this.connectionCount++;
     const clientAddress = networkUtils.formatClientAddress(socket);
+
+    // Drop connections that don't come from an allowed reader IP before reading any data
+    if (!networkUtils.isAllowedReader(socket, config.security.allowedReaderIps)) {
+      console.warn(`🚫 Rejected connection from ${clientAddress} (not in ALLOWED_READER_IPS)`);
+      socket.on('error', () => {});
+      socket.destroy();
+      return;
+    }
+
+    this.connectionCount++;
     
     console.log(`🔌 Connected: ${clientAddress} (total: ${this.connectionCount})`);
 
